@@ -1,0 +1,288 @@
+{
+  "entities": {
+    "DeviceReport": {
+      "title": "DeviceReport",
+      "description": "Synced stability and home launcher diagnostic snapshot for one Android device belonging to the authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "deviceName": {
+          "type": "string",
+          "description": "Human-readable device manufacturer and model."
+        },
+        "manufacturer": {
+          "type": "string",
+          "description": "Device manufacturer name."
+        },
+        "model": {
+          "type": "string",
+          "description": "Device model string."
+        },
+        "androidRelease": {
+          "type": "string",
+          "description": "Android OS release version."
+        },
+        "sdkInt": {
+          "type": "integer",
+          "description": "Android API level."
+        },
+        "securityPatch": {
+          "type": "string",
+          "description": "Android security patch date string."
+        },
+        "overallScore": {
+          "type": "integer",
+          "description": "Overall system and app compatibility score (0-100)."
+        },
+        "criticalCount": {
+          "type": "integer",
+          "description": "Count of critical risk apps."
+        },
+        "watchCount": {
+          "type": "integer",
+          "description": "Count of watch-level apps."
+        },
+        "stableCount": {
+          "type": "integer",
+          "description": "Count of stable apps."
+        },
+        "totalApps": {
+          "type": "integer",
+          "description": "Total visible scanned apps."
+        },
+        "launcherPackage": {
+          "type": "string",
+          "description": "Active default home launcher package name, or empty if unset."
+        },
+        "launcherName": {
+          "type": "string",
+          "description": "Active default home launcher display name."
+        },
+        "launcherVersion": {
+          "type": "string",
+          "description": "Active default home launcher version string."
+        },
+        "launcherScore": {
+          "type": "integer",
+          "description": "Health score of the active home launcher (0-100)."
+        },
+        "launcherCount": {
+          "type": "integer",
+          "description": "Number of installed home launchers detected."
+        },
+        "freeStorageMb": {
+          "type": "integer",
+          "description": "Available internal storage in MB."
+        },
+        "totalStorageMb": {
+          "type": "integer",
+          "description": "Total internal storage in MB."
+        },
+        "availableMemoryMb": {
+          "type": "integer",
+          "description": "Available RAM in MB."
+        },
+        "totalMemoryMb": {
+          "type": "integer",
+          "description": "Total RAM in MB."
+        },
+        "lowRamProfile": {
+          "type": "boolean",
+          "description": "True when device uses Android Go / Lite low-RAM profile."
+        },
+        "legacyOs": {
+          "type": "boolean",
+          "description": "True when device runs Android 11 (API 30) or older."
+        },
+        "issueCount": {
+          "type": "integer",
+          "description": "Number of active system and launcher issues detected."
+        },
+        "systemIssues": {
+          "type": "array",
+          "description": "Bounded summary list (max 15 items) of top detected system and launcher issues."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when device report was first created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when device report was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "deviceName",
+        "manufacturer",
+        "model",
+        "androidRelease",
+        "sdkInt",
+        "securityPatch",
+        "overallScore",
+        "criticalCount",
+        "watchCount",
+        "stableCount",
+        "totalApps",
+        "launcherPackage",
+        "launcherName",
+        "launcherVersion",
+        "launcherScore",
+        "launcherCount",
+        "freeStorageMb",
+        "totalStorageMb",
+        "availableMemoryMb",
+        "totalMemoryMb",
+        "lowRamProfile",
+        "legacyOs",
+        "issueCount",
+        "systemIssues",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SyncedIncident": {
+      "title": "SyncedIncident",
+      "description": "User-logged app or home launcher stability incident synced across devices.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "deviceId": {
+          "type": "string",
+          "description": "Device identifier where the incident was logged."
+        },
+        "deviceLabel": {
+          "type": "string",
+          "description": "Device brand and model label."
+        },
+        "packageName": {
+          "type": "string",
+          "description": "Affected app or launcher package name."
+        },
+        "appName": {
+          "type": "string",
+          "description": "Affected app or launcher display name."
+        },
+        "versionNameAtLog": {
+          "type": "string",
+          "description": "Version string when logged."
+        },
+        "versionCodeAtLog": {
+          "type": "integer",
+          "description": "Version code when logged."
+        },
+        "symptomType": {
+          "type": "string",
+          "enum": ["CRASH", "FREEZE_ANR", "SLOW_LAUNCH", "BATTERY_DRAIN", "UI_GLITCH", "CONNECTIVITY"],
+          "description": "Symptom enum name."
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW"],
+          "description": "Severity enum name."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional user note describing the issue."
+        },
+        "resolved": {
+          "type": "boolean",
+          "description": "Whether the stability incident is marked resolved."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "deviceId",
+        "deviceLabel",
+        "packageName",
+        "appName",
+        "versionNameAtLog",
+        "versionCodeAtLog",
+        "symptomType",
+        "severity",
+        "resolved",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Synced diagnostic preferences for the authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "stalenessThresholdDays": {
+          "type": "integer",
+          "description": "Days before flagging an app update as stale."
+        },
+        "includeSystemApps": {
+          "type": "boolean",
+          "description": "Whether visible system apps are included in scans."
+        },
+        "localAlertsEnabled": {
+          "type": "boolean",
+          "description": "Whether local critical update notifications are enabled."
+        },
+        "themePreference": {
+          "type": "string",
+          "enum": ["SYSTEM", "DARK", "LIGHT"],
+          "description": "App theme preference."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "stalenessThresholdDays",
+        "includeSystemApps",
+        "localAlertsEnabled",
+        "themePreference",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/DeviceReport" },
+      "description": "Per-user synced device and home launcher stability snapshots."
+    },
+    "/users/{userId}/incidents/{incidentId}": {
+      "schema": { "$ref": "#/entities/SyncedIncident" },
+      "description": "Per-user synced stability incidents logged across devices."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "Per-user synced diagnostic preferences (single doc 'settings')."
+    }
+  }
+}

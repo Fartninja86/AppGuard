@@ -1,0 +1,191 @@
+<resources>
+    <string name="app_name">AppGuard</string>
+
+    <!-- Navigation -->
+    <string name="nav_overview">Overview</string>
+    <string name="nav_apps">Apps</string>
+    <string name="nav_issues">Issues</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Overview Screen -->
+    <string name="overview_title">Compatibility Monitor</string>
+    <string name="overview_subtitle">On-device stability &amp; update diagnostics</string>
+    <string name="health_score_label">Health Score</string>
+    <string name="scan_now">Scan Now</string>
+    <string name="scanning_progress">Inspecting installed apps…</string>
+    <string name="last_scan_prefix">Last scan: %1$s</string>
+    <string name="never_scanned">Not scanned yet</string>
+    <string name="status_critical">Critical</string>
+    <string name="status_watch">Watch</string>
+    <string name="status_stable">Stable</string>
+    <string name="priority_updates_title">Priority Update Alerts</string>
+    <string name="priority_updates_empty">No critical compatibility issues detected across visible apps.</string>
+    <string name="view_all_apps">View all</string>
+    <string name="device_baseline_title">Device Runtime Baseline</string>
+    <string name="core_components_title">Core System Components</string>
+    <string name="os_version_label">Android OS</string>
+    <string name="security_patch_label">Security Patch</string>
+    <string name="memory_label">Memory Available</string>
+    <string name="abi_label">CPU Architecture</string>
+
+    <!-- Apps List Screen -->
+    <string name="apps_title">Installed Apps</string>
+    <string name="search_apps_hint">Search app name or package…</string>
+    <string name="filter_all">All</string>
+    <string name="filter_critical">Critical</string>
+    <string name="filter_watch">Watch</string>
+    <string name="filter_stable">Stable</string>
+    <string name="filter_incidents">With Issues</string>
+    <string name="filter_user">User Apps</string>
+    <string name="filter_system">System</string>
+    <string name="sort_label">Sort</string>
+    <string name="sort_risk">Risk Score</string>
+    <string name="sort_stale">Oldest Update</string>
+    <string name="sort_target_sdk">Target API</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_size">Size</string>
+    <string name="apps_empty_title">No matching apps</string>
+    <string name="apps_empty_subtitle">Try clearing your search query or adjusting the active filter chips.</string>
+    <string name="muted_badge">Muted</string>
+
+    <!-- App Detail Screen -->
+    <string name="detail_back_desc">Back</string>
+    <string name="detail_share_desc">Share compatibility report</string>
+    <string name="action_update_play">Update in Play Store</string>
+    <string name="action_app_info">App Info</string>
+    <string name="action_launch_app">Open App</string>
+    <string name="action_mute_alert">Mute Alert</string>
+    <string name="action_unmute_alert">Unmute Alert</string>
+    <string name="action_log_issue">Log Stability Issue</string>
+    <string name="section_diagnostic_checks">Compatibility Checks</string>
+    <string name="section_app_incidents">Stability Log for This App</string>
+    <string name="section_permissions_snapshot">Permissions Snapshot</string>
+    <string name="section_package_meta">Package Metadata</string>
+    <string name="no_app_incidents">No stability incidents recorded for this app yet.</string>
+    <string name="no_play_store_found">No store app found; opened Play Store link in browser.</string>
+    <string name="cannot_open_link">Unable to open link on this device.</string>
+    <string name="cannot_launch_app">This package has no launchable home screen activity.</string>
+
+    <!-- Issues Screen -->
+    <string name="issues_title">Stability Issues</string>
+    <string name="issues_subtitle">Track crashes, freezes &amp; update outcomes</string>
+    <string name="issues_fab">Log Issue</string>
+    <string name="issues_tab_active">Active</string>
+    <string name="issues_tab_resolved">Resolved</string>
+    <string name="issues_tab_all">All</string>
+    <string name="issues_empty_title">No stability issues logged</string>
+    <string name="issues_empty_subtitle">Log any crash, freeze, battery drain, or UI glitch to raise an app\'s update priority.</string>
+    <string name="system_exits_title">AppGuard Process Exit History</string>
+    <string name="system_exits_note">Android restricts other apps\' exit logs to the system. Log symptoms above for any installed app.</string>
+    <string name="mark_resolved">Resolve</string>
+    <string name="reopen_issue">Reopen</string>
+    <string name="delete_issue_desc">Delete issue</string>
+    <string name="updated_since_issue">Updated since logged</string>
+
+    <!-- Log Issue Sheet -->
+    <string name="sheet_log_issue_title">Log Stability Issue</string>
+    <string name="sheet_select_app">Select App</string>
+    <string name="sheet_symptom_type">Symptom</string>
+    <string name="sheet_severity">Severity</string>
+    <string name="sheet_note_label">Notes (optional)</string>
+    <string name="sheet_note_hint">e.g. Crashes when opening settings after OS update</string>
+    <string name="sheet_save">Save Issue</string>
+    <string name="sheet_cancel">Cancel</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="theme_system">System</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="settings_detection">Detection Rules</string>
+    <string name="staleness_threshold_label">Update Staleness Threshold</string>
+    <string name="staleness_threshold_desc">Flag apps not updated within this many days.</string>
+    <string name="include_system_apps_label">Include System Apps</string>
+    <string name="include_system_apps_desc">Show visible pre-installed and core runtime packages in scans.</string>
+    <string name="local_alerts_label">Critical Update Notifications</string>
+    <string name="local_alerts_desc">Post a local notification when a scan detects critical compatibility risks.</string>
+    <string name="notification_permission_denied">Notification permission was denied. You can enable it in Android Settings.</string>
+    <string name="send_test_summary">Send Scan Summary Now</string>
+    <string name="settings_privacy_title">Package Visibility &amp; Privacy</string>
+    <string name="settings_privacy_body">AppGuard scans visible apps and home launchers using targeted Android &lt;queries&gt; visibility instead of broad all-package permissions, and opens updates directly in Google Play without installing APKs. Device stability summaries, logged incidents, and preferences sync privately under your Google account via Firestore.</string>
+    <string name="settings_data_title">Local Data</string>
+    <string name="reset_muted_alerts">Unmute All Alerts</string>
+    <string name="clear_scan_history">Clear Scan History</string>
+    <string name="scan_history_title">Recent Scans</string>
+    <string name="scan_history_empty">Run a scan from Overview to start building history.</string>
+    <string name="scan_history_reset_done">Scan history cleared.</string>
+    <string name="muted_reset_done">All muted app alerts restored.</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_name">Compatibility Alerts</string>
+    <string name="notif_channel_desc">Alerts when installed apps need updates for compatibility or stability.</string>
+    <string name="notif_summary_title">AppGuard Compatibility Check</string>
+    <string name="notif_summary_body_critical">%1$d critical and %2$d watch apps may need updates.</string>
+    <string name="notif_summary_body_ok">All %1$d scanned apps look compatible and stable.</string>
+
+    <!-- Legacy OS & Lite / Go Mode -->
+    <string name="action_find_lite_version">Find Lite Version in Play Store</string>
+    <string name="legacy_os_mode_note">Legacy OS Protection Mode active: AppGuard tracks minimum Android API cutoffs so you know before updates drop support.</string>
+    <string name="lite_mode_note">Android Go / Lite Mode active: reduced visual memory footprint and tighter app-size warnings enabled.</string>
+
+    <!-- Non-root Terminal / ADB Optimizer Helper -->
+    <string name="section_terminal_commands">Performance Commands (No Root)</string>
+    <string name="terminal_commands_subtitle">Copy real commands for Shizuku Terminal, Termux, or ADB shell. AppGuard never runs shell commands automatically.</string>
+    <string name="copy_command_desc">Copy command</string>
+    <string name="copy_all_commands">Copy All</string>
+    <string name="command_copied_toast">Command copied to clipboard.</string>
+    <string name="all_commands_copied_toast">Copied optimization commands for %1$s.</string>
+
+    <!-- Optimization Support & Cache Clearing -->
+    <string name="support_shizuku">Shizuku</string>
+    <string name="support_termux">Termux</string>
+    <string name="support_art_compile">ART Optimize</string>
+    <string name="support_wireless_adb">Wireless ADB</string>
+    <string name="status_detected">Detected</string>
+    <string name="status_not_installed">Not installed</string>
+    <string name="status_supported">Supported</string>
+    <string name="status_pc_adb_only">PC ADB only</string>
+    <string name="open_shizuku">Open Shizuku</string>
+    <string name="open_termux">Open Termux</string>
+    <string name="clear_cache_section_title">Clear App Cache</string>
+    <string name="clear_own_cache_button">Troubleshooting: Clear Cache (%1$s)</string>
+    <string name="clear_own_cache_note">Only needed if AppGuard itself is behaving incorrectly. Your scan history, logged issues, and settings stay safe.</string>
+    <string name="clear_own_cache_dialog_title">Clear AppGuard cache?</string>
+    <string name="clear_own_cache_dialog_body">You usually don\'t need to clear AppGuard\'s cache unless the app is behaving incorrectly. Clearing it only removes temporary files—your scan history, muted alerts, logged issues, and preferences will remain intact.</string>
+    <string name="clear_own_cache_confirm">Clear Cache</string>
+    <string name="clear_other_cache_button">Open Storage &amp; Cache</string>
+    <string name="clear_other_cache_note">Android prevents apps from silently clearing another app\'s cache without root. Tap above, then choose Storage &amp; cache → Clear cache, or use the trim command below via Shizuku/ADB.</string>
+    <string name="cache_cleared_toast">Cleared %1$s of AppGuard cache.</string>
+    <string name="cache_already_clean_toast">AppGuard cache is already clean.</string>
+
+    <!-- Trusted Sources & Linux Log Screen -->
+    <string name="action_find_trusted_sources">Find Trusted Sources</string>
+    <string name="trusted_sources_title">Trusted Source Probe</string>
+    <string name="trusted_sources_running">Scanning…</string>
+    <string name="trusted_sources_done">Complete</string>
+    <string name="trusted_sources_rescan">Re-run</string>
+    <string name="trusted_sources_copy_log">Copy Log</string>
+    <string name="trusted_sources_log_copied">Diagnostic log copied to clipboard.</string>
+    <string name="trusted_sources_sig_title">Installed App Signing Key (SHA-256)</string>
+    <string name="trusted_sources_sig_note">Only install updates matching this certificate fingerprint to prevent spoofed APKs.</string>
+    <string name="trusted_sources_results_title">Verified &amp; Trusted Store Options</string>
+    <string name="trusted_sources_open">Open</string>
+    <string name="trusted_sources_share_subject">AppGuard Trusted Source Log: %1$s</string>
+
+    <!-- AI Troubleshooting -->
+    <string name="action_ai_troubleshoot">AI Troubleshoot &amp; Workaround</string>
+    <string name="ai_troubleshoot_title">AI Troubleshooter</string>
+    <string name="ai_context_title">Device &amp; App Context Included</string>
+    <string name="ai_symptom_prompt">What issue are you seeing?</string>
+    <string name="ai_describe_hint">Describe when it misbehaves (e.g. freezes on launch after OS update)…</string>
+    <string name="ai_investigate_button">Investigate &amp; Build Workaround</string>
+    <string name="ai_analyzing">Investigating for your device build…</string>
+    <string name="ai_followup_hint">Ask a follow-up (e.g. Step 2 didn\'t work)…</string>
+    <string name="ai_send_followup">Send</string>
+    <string name="ai_copy_workaround">Copy Workaround</string>
+    <string name="ai_workaround_copied">Workaround copied to clipboard.</string>
+    <string name="ai_retry">Retry</string>
+    <string name="ai_reset_chat">New Investigation</string>
+    <string name="action_ai_fix_short">AI Fix</string>
+</resources>

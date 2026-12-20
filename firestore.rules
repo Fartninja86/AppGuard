@@ -1,0 +1,197 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default-deny everything unless explicitly allowed below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(value) {
+      return value is timestamp && value <= request.time;
+    }
+
+    function isValidDeviceReport(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 140 &&
+        data.manufacturer is string && data.manufacturer.size() >= 1 && data.manufacturer.size() <= 80 &&
+        data.model is string && data.model.size() >= 1 && data.model.size() <= 100 &&
+        data.androidRelease is string && data.androidRelease.size() >= 1 && data.androidRelease.size() <= 40 &&
+        data.sdkInt is int && data.sdkInt >= 21 && data.sdkInt <= 60 &&
+        data.securityPatch is string && data.securityPatch.size() >= 1 && data.securityPatch.size() <= 40 &&
+        data.overallScore is int && data.overallScore >= 0 && data.overallScore <= 100 &&
+        data.criticalCount is int && data.criticalCount >= 0 && data.criticalCount <= 5000 &&
+        data.watchCount is int && data.watchCount >= 0 && data.watchCount <= 5000 &&
+        data.stableCount is int && data.stableCount >= 0 && data.stableCount <= 5000 &&
+        data.totalApps is int && data.totalApps >= 0 && data.totalApps <= 5000 &&
+        data.launcherPackage is string && data.launcherPackage.size() <= 200 &&
+        data.launcherName is string && data.launcherName.size() >= 1 && data.launcherName.size() <= 120 &&
+        data.launcherVersion is string && data.launcherVersion.size() >= 1 && data.launcherVersion.size() <= 80 &&
+        data.launcherScore is int && data.launcherScore >= 0 && data.launcherScore <= 100 &&
+        data.launcherCount is int && data.launcherCount >= 0 && data.launcherCount <= 100 &&
+        data.freeStorageMb is int && data.freeStorageMb >= 0 && data.freeStorageMb <= 100000000 &&
+        data.totalStorageMb is int && data.totalStorageMb >= 0 && data.totalStorageMb <= 100000000 &&
+        data.availableMemoryMb is int && data.availableMemoryMb >= 0 && data.availableMemoryMb <= 10000000 &&
+        data.totalMemoryMb is int && data.totalMemoryMb >= 0 && data.totalMemoryMb <= 10000000 &&
+        data.lowRamProfile is bool &&
+        data.legacyOs is bool &&
+        data.issueCount is int && data.issueCount >= 0 && data.issueCount <= 1000 &&
+        data.systemIssues is list && data.systemIssues.size() <= 15 &&
+        (data.systemIssues.size() == 0 || data.systemIssues[0] is string) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSyncedIncident(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.deviceId is string && data.deviceId.size() >= 1 && data.deviceId.size() <= 128 &&
+        data.deviceLabel is string && data.deviceLabel.size() >= 1 && data.deviceLabel.size() <= 140 &&
+        data.packageName is string && data.packageName.size() >= 1 && data.packageName.size() <= 200 &&
+        data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 140 &&
+        data.versionNameAtLog is string && data.versionNameAtLog.size() >= 1 && data.versionNameAtLog.size() <= 80 &&
+        data.versionCodeAtLog is int && data.versionCodeAtLog >= 0 &&
+        data.symptomType in ['CRASH', 'FREEZE_ANR', 'SLOW_LAUNCH', 'BATTERY_DRAIN', 'UI_GLITCH', 'CONNECTIVITY'] &&
+        data.severity in ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] &&
+        (!('note' in data) || (data.note is string && data.note.size() <= 1000)) &&
+        data.resolved is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUserPreferences(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.stalenessThresholdDays is int && data.stalenessThresholdDays >= 7 && data.stalenessThresholdDays <= 730 &&
+        data.includeSystemApps is bool &&
+        data.localAlertsEnabled is bool &&
+        data.themePreference in ['SYSTEM', 'DARK', 'LIGHT'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId}/devices/{deviceId} {
+      allow get: if isOwner(userId) && isValidId(deviceId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(deviceId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll([
+          'userId', 'deviceName', 'manufacturer', 'model', 'androidRelease', 'sdkInt',
+          'securityPatch', 'overallScore', 'criticalCount', 'watchCount', 'stableCount',
+          'totalApps', 'launcherPackage', 'launcherName', 'launcherVersion', 'launcherScore',
+          'launcherCount', 'freeStorageMb', 'totalStorageMb', 'availableMemoryMb',
+          'totalMemoryMb', 'lowRamProfile', 'legacyOs', 'issueCount', 'systemIssues',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'deviceName', 'manufacturer', 'model', 'androidRelease', 'sdkInt',
+          'securityPatch', 'overallScore', 'criticalCount', 'watchCount', 'stableCount',
+          'totalApps', 'launcherPackage', 'launcherName', 'launcherVersion', 'launcherScore',
+          'launcherCount', 'freeStorageMb', 'totalStorageMb', 'availableMemoryMb',
+          'totalMemoryMb', 'lowRamProfile', 'legacyOs', 'issueCount', 'systemIssues',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidDeviceReport(incoming());
+
+      allow update: if isOwner(userId) &&
+        isValidId(deviceId) &&
+        isValidDeviceReport(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'deviceName', 'manufacturer', 'model', 'androidRelease', 'sdkInt',
+          'securityPatch', 'overallScore', 'criticalCount', 'watchCount', 'stableCount',
+          'totalApps', 'launcherPackage', 'launcherName', 'launcherVersion', 'launcherScore',
+          'launcherCount', 'freeStorageMb', 'totalStorageMb', 'availableMemoryMb',
+          'totalMemoryMb', 'lowRamProfile', 'legacyOs', 'issueCount', 'systemIssues',
+          'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(deviceId);
+    }
+
+    match /users/{userId}/incidents/{incidentId} {
+      allow get: if isOwner(userId) && isValidId(incidentId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(incidentId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll([
+          'userId', 'deviceId', 'deviceLabel', 'packageName', 'appName',
+          'versionNameAtLog', 'versionCodeAtLog', 'symptomType', 'severity',
+          'resolved', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'deviceId', 'deviceLabel', 'packageName', 'appName',
+          'versionNameAtLog', 'versionCodeAtLog', 'symptomType', 'severity',
+          'note', 'resolved', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidSyncedIncident(incoming());
+
+      allow update: if isOwner(userId) &&
+        isValidId(incidentId) &&
+        isValidSyncedIncident(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'note', 'resolved', 'severity', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(incidentId);
+    }
+
+    match /users/{userId}/preferences/{prefId} {
+      allow get: if isOwner(userId) && isValidId(prefId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(prefId) &&
+        prefId == 'settings' &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll([
+          'userId', 'stalenessThresholdDays', 'includeSystemApps',
+          'localAlertsEnabled', 'themePreference', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'stalenessThresholdDays', 'includeSystemApps',
+          'localAlertsEnabled', 'themePreference', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserPreferences(incoming());
+
+      allow update: if isOwner(userId) &&
+        isValidId(prefId) &&
+        prefId == 'settings' &&
+        isValidUserPreferences(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'stalenessThresholdDays', 'includeSystemApps',
+          'localAlertsEnabled', 'themePreference', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(prefId);
+    }
+  }
+}

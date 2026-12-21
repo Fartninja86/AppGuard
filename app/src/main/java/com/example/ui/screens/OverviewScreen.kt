@@ -68,9 +68,11 @@ import com.example.data.model.CheckStatus
 import com.example.data.model.CoreComponentStatus
 import com.example.data.model.DeviceBaseline
 import com.example.data.model.OptimizerSupportStatus
+import com.example.data.preferences.CommandPrefixMode
 import com.example.ui.components.AppDiagnosticRowCard
 import com.example.ui.components.HealthScoreGauge
 import com.example.ui.components.HomeLauncherHealthCard
+import com.example.ui.components.LibraryUpdatesCard
 import com.example.ui.components.ReasonTagChip
 import com.example.ui.components.SetupGuideCard
 import com.example.ui.components.SystemRecommendationsCard
@@ -97,6 +99,10 @@ fun OverviewScreen(
     isCloudSigningIn: Boolean = false,
     onEnableCloudSync: () -> Unit = {},
     onDeclineCloudSync: () -> Unit = {},
+    onCheckLibraryUpdates: () -> Unit = {},
+    onDismissLibraryEvent: (Long) -> Unit = {},
+    onDismissAllLibraryEvents: () -> Unit = {},
+    onCommandPrefixModeChange: (CommandPrefixMode) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val diag = LocalDiagnosticColors.current
@@ -418,6 +424,22 @@ fun OverviewScreen(
             item {
                 SetupGuideCard(
                     optimizerSupport = uiState.optimizerSupport,
+                    commandPrefixMode = uiState.settings.commandPrefixMode,
+                    onCommandPrefixModeChange = onCommandPrefixModeChange,
+                    onFeedbackMessage = onFeedbackMessage,
+                )
+            }
+
+            // Auto-Detected Personal Play & App Library Updates
+            item {
+                LibraryUpdatesCard(
+                    summary = uiState.libraryCheckSummary,
+                    events = uiState.libraryEvents,
+                    autoCheckEnabled = uiState.settings.autoCheckLibraryUpdates,
+                    onCheckNow = onCheckLibraryUpdates,
+                    onDismissEvent = onDismissLibraryEvent,
+                    onDismissAllEvents = onDismissAllLibraryEvents,
+                    onOpenAppDetail = onOpenAppDetail,
                     onFeedbackMessage = onFeedbackMessage,
                 )
             }
@@ -438,6 +460,7 @@ fun OverviewScreen(
                             recommendations = sysReport.recommendations,
                             onAiTroubleshoot = onAiTroubleshoot,
                             onFeedbackMessage = onFeedbackMessage,
+                            commandPrefixMode = uiState.settings.commandPrefixMode,
                         )
                     }
                 }

@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -65,6 +66,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -76,6 +78,7 @@ import com.example.data.model.CompatibilityCheck
 import com.example.data.model.OptimizerSupportStatus
 import com.example.data.model.RiskLevel
 import com.example.data.model.SymptomType
+import com.example.data.preferences.CommandPrefixMode
 import com.example.ui.components.AppIconBadge
 import com.example.ui.components.HealthScoreGauge
 import com.example.ui.components.ReasonTagChip
@@ -103,6 +106,8 @@ fun AppDetailScreen(
     onClearOwnCache: () -> Unit = {},
     onFindTrustedSources: (AppDiagnostic) -> Unit = {},
     onAiTroubleshoot: (AppDiagnostic) -> Unit = {},
+    commandPrefixMode: CommandPrefixMode = CommandPrefixMode.RISH,
+    onCommandPrefixModeChange: (CommandPrefixMode) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -669,6 +674,8 @@ fun AppDetailScreen(
                     TerminalCommandsCard(
                         app = app,
                         optimizerSupport = optimizerSupport,
+                        commandPrefixMode = commandPrefixMode,
+                        onCommandPrefixModeChange = onCommandPrefixModeChange,
                         onClearOwnCache = onClearOwnCache,
                         onCopied = onFeedbackMessage,
                     )
@@ -691,6 +698,8 @@ private data class OptimizerCommand(
 private fun TerminalCommandsCard(
     app: AppDiagnostic,
     optimizerSupport: OptimizerSupportStatus?,
+    commandPrefixMode: CommandPrefixMode,
+    onCommandPrefixModeChange: (CommandPrefixMode) -> Unit,
     onClearOwnCache: () -> Unit,
     onCopied: (String) -> Unit,
 ) {
@@ -770,7 +779,7 @@ private fun TerminalCommandsCard(
                 }
                 TextButton(
                     onClick = {
-                        val combined = commands.joinToString("\n") { it.command }
+                        val combined = commands.joinToString("\n") { commandPrefixMode.formatCommand(it.command) }
                         copyToClipboard("AppGuard Commands", combined, copiedAllMsg)
                     },
                     modifier = Modifier.testTag("copy_all_commands_button"),
@@ -957,7 +966,22 @@ private fun TerminalCommandsCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                CommandPrefixMode.entries.forEach { mode ->
+                    FilterChip(
+                        selected = commandPrefixMode == mode,
+                        onClick = { onCommandPrefixModeChange(mode) },
+                        label = { Text(mode.label, style = MaterialTheme.typography.labelSmall) },
+                        modifier = Modifier.testTag("detail_prefix_chip_${mode.name.lowercase()}"),
+                    )
+                }
+            }
+
             commands.forEachIndexed { idx, item ->
+                val formatted = commandPrefixMode.formatCommand(item.command)
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
@@ -981,8 +1005,8 @@ private fun TerminalCommandsCard(
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
-                                text = item.command,
-                                style = MaterialTheme.typography.labelSmall,
+                                text = formatted,
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                                 color = MaterialTheme.colorScheme.primary,
                             )
                             Text(
@@ -992,7 +1016,7 @@ private fun TerminalCommandsCard(
                             )
                         }
                         IconButton(
-                            onClick = { copyToClipboard(item.title, item.command, copiedOneMsg) },
+                            onClick = { copyToClipboard(item.title, formatted, copiedOneMsg) },
                             modifier = Modifier.testTag("copy_command_button_$idx"),
                         ) {
                             Icon(

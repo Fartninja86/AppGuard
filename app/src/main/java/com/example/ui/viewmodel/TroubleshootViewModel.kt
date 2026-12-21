@@ -83,6 +83,7 @@ class TroubleshootViewModel : ViewModel() {
                Pixel UI, Xiaomi MIUI/HyperOS, Motorola, Fire OS, Android Go).
             3. Optional Shizuku Optimization (No Root)
                Provide 1–2 safe non-destructive commands to run through Shizuku only if genuinely helpful (never suggest standalone ADB shell or PC ADB commands, and never wipe user data).
+               Put each runnable command inside a markdown code block (```sh ... ```), one exact command per line with no leading '$' prompt so the user can copy each command directly.
             4. Update & Stability Recommendation
                Advise whether to update via Play Store/F-Droid, hold on a stable build, clear cache,
                or use a Lite/web alternative on locked/older Android systems.

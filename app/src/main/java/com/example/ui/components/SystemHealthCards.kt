@@ -57,6 +57,7 @@ import com.example.data.model.RiskLevel
 import com.example.data.model.SystemActionType
 import com.example.data.model.SystemStabilityRecommendation
 import com.example.data.model.SystemStabilityReport
+import com.example.data.preferences.CommandPrefixMode
 import com.example.ui.theme.LocalDiagnosticColors
 import com.example.ui.util.ExternalActionResult
 import com.example.ui.util.ExternalActions
@@ -377,6 +378,7 @@ fun SystemRecommendationsCard(
     recommendations: List<SystemStabilityRecommendation>,
     onAiTroubleshoot: (String) -> Unit,
     onFeedbackMessage: (String) -> Unit,
+    commandPrefixMode: CommandPrefixMode = CommandPrefixMode.RISH,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -490,9 +492,10 @@ fun SystemRecommendationsCard(
                                         }
                                     }
                                     SystemActionType.COPY_COMMAND -> {
+                                        val formatted = commandPrefixMode.formatCommand(rec.actionTarget)
                                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                        cm?.setPrimaryClip(ClipData.newPlainText("AppGuard Optimization", rec.actionTarget))
-                                        onFeedbackMessage("Optimization command copied for Shizuku.")
+                                        cm?.setPrimaryClip(ClipData.newPlainText("AppGuard Optimization", formatted))
+                                        onFeedbackMessage("Copied: $formatted")
                                     }
                                     SystemActionType.AI_TROUBLESHOOT -> {
                                         onAiTroubleshoot(rec.actionTarget)

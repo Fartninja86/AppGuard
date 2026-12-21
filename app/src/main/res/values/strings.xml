@@ -149,6 +149,10 @@
     <string name="setup_guide_title">Setup &amp; Usage Guide</string>
     <string name="setup_guide_subtitle">Developer mode, Shizuku, Termux &amp; pairing commands</string>
     <string name="setup_guide_redirect_note">Need Shizuku or Termux? Open the Setup &amp; Usage Guide on the Home tab for F-Droid links and pairing commands.</string>
+    <string name="library_updates_title">Personal Library Updates</string>
+    <string name="library_updates_compliance_note">AppGuard automatically monitors installed library changes and checks public store listings, then opens Play Store or F-Droid via zero-permission links. In-app APK downloading and silent auto-installation are disabled for Google Play Creator Program compliance.</string>
+    <string name="auto_check_library_label">Auto-detect library updates</string>
+    <string name="auto_check_library_desc">Watch for package changes and check Play Store &amp; F-Droid listings on startup.</string>
     <string name="clear_cache_section_title">Clear App Cache</string>
     <string name="clear_own_cache_button">Troubleshooting: Clear Cache (%1$s)</string>
     <string name="clear_own_cache_note">Only needed if AppGuard itself is behaving incorrectly. Your scan history, logged issues, and settings stay safe.</string>

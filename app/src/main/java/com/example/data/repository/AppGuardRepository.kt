@@ -3,12 +3,15 @@ package com.example.data.repository
 import android.content.Context
 import android.graphics.drawable.Drawable
 import com.example.data.local.AppGuardDatabase
+import com.example.data.local.LibraryBaselineEntity
+import com.example.data.local.LibraryUpdateEventEntity
 import com.example.data.local.MutedAppEntity
 import com.example.data.local.ScanSnapshotEntity
 import com.example.data.local.StabilityIncidentEntity
 import com.example.data.model.AppDiagnostic
 import com.example.data.model.DeviceBaseline
 import com.example.data.model.IssueSeverity
+import com.example.data.model.LibraryCheckSummary
 import com.example.data.model.OptimizerSupportStatus
 import com.example.data.model.OwnExitEvent
 import com.example.data.model.RawInstalledApp
@@ -16,11 +19,13 @@ import com.example.data.model.RiskLevel
 import com.example.data.model.SymptomType
 import com.example.data.model.SystemStabilityReport
 import com.example.data.notifications.AlertNotifier
+import com.example.data.preferences.CommandPrefixMode
 import com.example.data.preferences.UserPreferencesRepository
 import com.example.data.preferences.UserSettings
 import com.example.data.scanner.CompatibilityEvaluator
 import com.example.data.scanner.DeviceAppScanner
 import com.example.data.scanner.SystemStabilityAnalyzer
+import com.example.data.sources.LibraryUpdateChecker
 import com.example.ui.theme.ThemePreference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -51,9 +56,13 @@ class AppGuardRepository(private val context: Context) {
     private val _systemReport = MutableStateFlow<SystemStabilityReport?>(null)
     val systemReport: StateFlow<SystemStabilityReport?> = _systemReport.asStateFlow()
 
+    private val _libraryCheckSummary = MutableStateFlow(LibraryCheckSummary())
+    val libraryCheckSummary: StateFlow<LibraryCheckSummary> = _libraryCheckSummary.asStateFlow()
+
     val incidentsFlow: Flow<List<StabilityIncidentEntity>> = dao.observeAllIncidents()
     val scanSnapshotsFlow: Flow<List<ScanSnapshotEntity>> = dao.observeScanSnapshots()
     val mutedAppsFlow: Flow<List<MutedAppEntity>> = dao.observeMutedApps()
+    val activeLibraryEventsFlow: Flow<List<LibraryUpdateEventEntity>> = dao.observeActiveLibraryEvents()
     val userSettingsFlow: Flow<UserSettings> = prefsRepo.settingsFlow
 
     suspend fun performScan(
@@ -133,8 +142,85 @@ class AppGuardRepository(private val context: Context) {
                 )
             }
         }
+        detectLibraryBaselineChanges(evaluated)
         evaluated
     }
+
+    private suspend fun detectLibraryBaselineChanges(evaluated: List<AppDiagnostic>) {
+        if (evaluated.isEmpty()) return
+        val existingByPkg = dao.getAllLibraryBaselines().associateBy { it.packageName }
+        val now = System.currentTimeMillis()
+        val changeEvents = mutableListOf<LibraryUpdateEventEntity>()
+
+        if (existingByPkg.isNotEmpty()) {
+            for (app in evaluated) {
+                val prev = existingByPkg[app.packageName]
+                val storeUrl = "https://play.google.com/store/apps/details?id=${app.packageName}"
+                if (prev == null) {
+                    changeEvents += LibraryUpdateEventEntity(
+                        packageName = app.packageName,
+                        appName = app.appName,
+                        eventType = "INSTALLED",
+                        previousVersionName = null,
+                        previousVersionCode = null,
+                        newVersionName = app.versionName,
+                        newVersionCode = app.versionCode,
+                        sourceLabel = app.installerLabel,
+                        storeUrl = storeUrl,
+                        detectedAt = now,
+                    )
+                } else if (app.versionCode > prev.versionCode) {
+                    changeEvents += LibraryUpdateEventEntity(
+                        packageName = app.packageName,
+                        appName = app.appName,
+                        eventType = "UPDATED",
+                        previousVersionName = prev.versionName,
+                        previousVersionCode = prev.versionCode,
+                        newVersionName = app.versionName,
+                        newVersionCode = app.versionCode,
+                        sourceLabel = app.installerLabel,
+                        storeUrl = storeUrl,
+                        detectedAt = now,
+                    )
+                }
+            }
+        }
+
+        if (changeEvents.isNotEmpty()) {
+            dao.insertLibraryEvents(changeEvents)
+        }
+
+        val updatedBaselines = evaluated.map { app ->
+            LibraryBaselineEntity(
+                packageName = app.packageName,
+                appName = app.appName,
+                versionCode = app.versionCode,
+                versionName = app.versionName,
+                installerPackageName = app.installerPackageName,
+                lastUpdateTime = app.lastUpdateTime,
+                lastObservedAt = now,
+            )
+        }
+        dao.upsertLibraryBaselines(updatedBaselines)
+        _libraryCheckSummary.value = _libraryCheckSummary.value.copy(
+            playLibraryCount = evaluated.count { it.installerPackageName == "com.android.vending" },
+        )
+    }
+
+    suspend fun checkLibraryUpdates(apps: List<AppDiagnostic>): LibraryCheckSummary {
+        val playCount = apps.count { it.installerPackageName == "com.android.vending" }
+        _libraryCheckSummary.value = _libraryCheckSummary.value.copy(
+            playLibraryCount = playCount,
+            isChecking = true,
+        )
+        val result = LibraryUpdateChecker.checkLibraryUpdates(apps)
+        _libraryCheckSummary.value = result
+        return result
+    }
+
+    suspend fun acknowledgeLibraryEvent(id: Long) = dao.acknowledgeLibraryEvent(id)
+
+    suspend fun acknowledgeAllLibraryEvents() = dao.acknowledgeAllLibraryEvents()
 
     fun evaluateApps(
         rawApps: List<RawInstalledApp>,
@@ -224,4 +310,10 @@ class AppGuardRepository(private val context: Context) {
 
     suspend fun setLocalOnlyModeAcknowledged(acknowledged: Boolean) =
         prefsRepo.setLocalOnlyModeAcknowledged(acknowledged)
+
+    suspend fun setAutoCheckLibraryUpdates(enabled: Boolean) =
+        prefsRepo.setAutoCheckLibraryUpdates(enabled)
+
+    suspend fun setCommandPrefixMode(mode: CommandPrefixMode) =
+        prefsRepo.setCommandPrefixMode(mode)
 }

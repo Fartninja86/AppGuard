@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -68,6 +69,7 @@ import com.example.data.local.StabilityIncidentEntity
 import com.example.data.model.AppDiagnostic
 import com.example.data.model.DeviceBaseline
 import com.example.data.model.OptimizerSupportStatus
+import com.example.data.preferences.CommandPrefixMode
 import com.example.ui.components.AppIconBadge
 import com.example.ui.theme.LocalDiagnosticColors
 import com.example.ui.viewmodel.TroubleshootTurn
@@ -94,6 +96,8 @@ fun TroubleshootAiScreen(
     initialSymptom: String? = null,
     onBack: () -> Unit,
     onFeedbackMessage: (String) -> Unit,
+    commandPrefixMode: CommandPrefixMode = CommandPrefixMode.RISH,
+    onCommandPrefixModeChange: (CommandPrefixMode) -> Unit = {},
     modifier: Modifier = Modifier,
     troubleshootViewModel: TroubleshootViewModel = viewModel(),
 ) {
@@ -128,10 +132,10 @@ fun TroubleshootAiScreen(
     }
     val buildDisplay = remember { Build.DISPLAY.ifBlank { "Unknown" } }
 
-    fun copyText(label: String, text: String) {
+    fun copyText(label: String, text: String, toastMessage: String = copiedMsg) {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         cm?.setPrimaryClip(ClipData.newPlainText(label, text))
-        onFeedbackMessage(copiedMsg)
+        onFeedbackMessage(toastMessage)
     }
 
     val isBusy = uiState is TroubleshootUiState.Loading || uiState is TroubleshootUiState.Streaming
@@ -340,6 +344,16 @@ fun TroubleshootAiScreen(
                     TurnBubbleCard(
                         turn = turn,
                         appName = app.appName,
+                        commandPrefixMode = commandPrefixMode,
+                        onCommandPrefixModeChange = onCommandPrefixModeChange,
+                        onCopyCommand = { cmd ->
+                            val formatted = commandPrefixMode.formatCommand(cmd)
+                            copyText(
+                                label = "AppGuard Command",
+                                text = formatted,
+                                toastMessage = "Copied: $formatted",
+                            )
+                        },
                         onCopy = { copyText("AppGuard Workaround", turn.text) },
                         onShare = {
                             val share = Intent(Intent.ACTION_SEND).apply {
@@ -489,10 +503,107 @@ fun TroubleshootAiScreen(
     }
 }
 
+private sealed interface AiContentSegment {
+    data class Prose(val text: String) : AiContentSegment
+    data class Command(val rawCommand: String) : AiContentSegment
+}
+
+private val STANDALONE_COMMAND_PREFIXES = listOf(
+    "cmd ",
+    "pm ",
+    "am ",
+    "dumpsys ",
+    "settings ",
+    "rish ",
+    "rish\t",
+    "\$home/rish",
+    "s -c ",
+    "sh ",
+    "pkg ",
+    "chmod ",
+    "export ",
+    "adb ",
+    "termux-",
+)
+
+private val INLINE_BACKTICK_COMMAND_REGEX = Regex("`([^`\n]{4,180})`")
+
+private fun looksLikeShellCommand(line: String): Boolean {
+    val clean = line.trim().removePrefix("$ ").trim()
+    if (clean.isEmpty() || clean.startsWith("#")) return false
+    val lower = clean.lowercase()
+    return STANDALONE_COMMAND_PREFIXES.any { lower.startsWith(it) } ||
+        (clean.startsWith("rish") && clean.length > 4)
+}
+
+private fun parseAiResponseSegments(rawText: String): List<AiContentSegment> {
+    val segments = mutableListOf<AiContentSegment>()
+    val proseBuffer = StringBuilder()
+    var inCodeBlock = false
+    val codeLines = mutableListOf<String>()
+
+    fun flushProse() {
+        val text = proseBuffer.toString().trim()
+        if (text.isNotEmpty()) {
+            segments += AiContentSegment.Prose(text)
+            // Also surface inline backticked shell commands inside prose as copyable chips
+            INLINE_BACKTICK_COMMAND_REGEX.findAll(text).forEach { match ->
+                val candidate = match.groupValues[1].trim()
+                if (looksLikeShellCommand(candidate)) {
+                    segments += AiContentSegment.Command(candidate)
+                }
+            }
+        }
+        proseBuffer.clear()
+    }
+
+    fun flushCodeBlock() {
+        val runnableLines = codeLines
+            .map { it.trim().removePrefix("$ ").trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("#") }
+        if (runnableLines.isNotEmpty()) {
+            runnableLines.forEach { cmd ->
+                segments += AiContentSegment.Command(cmd)
+            }
+        }
+        codeLines.clear()
+    }
+
+    rawText.lines().forEach { line ->
+        val trimmed = line.trim()
+        if (trimmed.startsWith("```")) {
+            if (inCodeBlock) {
+                flushCodeBlock()
+                inCodeBlock = false
+            } else {
+                flushProse()
+                inCodeBlock = true
+            }
+        } else if (inCodeBlock) {
+            codeLines += line
+        } else if (looksLikeShellCommand(trimmed)) {
+            flushProse()
+            segments += AiContentSegment.Command(trimmed.removePrefix("$ ").trim())
+        } else {
+            proseBuffer.appendLine(line)
+        }
+    }
+
+    if (inCodeBlock) {
+        flushCodeBlock()
+    }
+    flushProse()
+    return segments
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TurnBubbleCard(
     turn: TroubleshootTurn,
     appName: String,
+    commandPrefixMode: CommandPrefixMode,
+    onCommandPrefixModeChange: (CommandPrefixMode) -> Unit,
+    onCopyCommand: (String) -> Unit,
     onCopy: () -> Unit,
     onShare: () -> Unit,
 ) {
@@ -515,6 +626,9 @@ private fun TurnBubbleCard(
             }
         }
     } else {
+        val segments = remember(turn.text) { parseAiResponseSegments(turn.text) }
+        val hasCommands = remember(segments) { segments.any { it is AiContentSegment.Command } }
+
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -544,11 +658,74 @@ private fun TurnBubbleCard(
                         modifier = Modifier.weight(1f),
                     )
                 }
-                Text(
-                    text = turn.text,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+
+                if (hasCommands) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        CommandPrefixMode.entries.forEach { mode ->
+                            FilterChip(
+                                selected = commandPrefixMode == mode,
+                                onClick = { onCommandPrefixModeChange(mode) },
+                                label = { Text(mode.label, style = MaterialTheme.typography.labelSmall) },
+                                modifier = Modifier.testTag("ai_prefix_chip_${mode.name.lowercase()}"),
+                            )
+                        }
+                    }
+                }
+
+                var commandIndex = 0
+                segments.forEach { segment ->
+                    when (segment) {
+                        is AiContentSegment.Prose -> {
+                            Text(
+                                text = segment.text,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                        is AiContentSegment.Command -> {
+                            val idx = commandIndex++
+                            val formattedCommand = commandPrefixMode.formatCommand(segment.rawCommand)
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 12.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Text(
+                                        text = formattedCommand,
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontFamily = FontFamily.Monospace,
+                                        ),
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    IconButton(
+                                        onClick = { onCopyCommand(segment.rawCommand) },
+                                        modifier = Modifier.testTag("ai_copy_cmd_${turn.id}_$idx"),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.ContentCopy,
+                                            contentDescription = stringResource(R.string.copy_command_desc),
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 if (!turn.isStreaming) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),

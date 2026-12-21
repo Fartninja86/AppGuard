@@ -347,6 +347,10 @@ private fun AppGuardShell(
                                 isCloudSigningIn = isCloudSigningIn,
                                 onEnableCloudSync = ::triggerEnableCloudSync,
                                 onDeclineCloudSync = { showLimitationsDialog = true },
+                                onCheckLibraryUpdates = viewModel::checkLibraryUpdatesNow,
+                                onDismissLibraryEvent = viewModel::dismissLibraryEvent,
+                                onDismissAllLibraryEvents = viewModel::dismissAllLibraryEvents,
+                                onCommandPrefixModeChange = viewModel::setCommandPrefixMode,
                             )
                         }
 
@@ -396,6 +400,8 @@ private fun AppGuardShell(
                                             onAiTroubleshoot = { app ->
                                                 navController.navigate(Routes.ai(app.packageName))
                                             },
+                                            commandPrefixMode = uiState.settings.commandPrefixMode,
+                                            onCommandPrefixModeChange = viewModel::setCommandPrefixMode,
                                             modifier = Modifier.weight(0.55f),
                                         )
                                     } else {
@@ -475,6 +481,9 @@ private fun AppGuardShell(
                                     viewModel.setIncludeSystemApps(include)
                                     cloudViewModel?.syncPreferences(uiState.settings.copy(includeSystemApps = include))
                                 },
+                                onAutoCheckLibraryUpdatesChange = { enabled ->
+                                    viewModel.setAutoCheckLibraryUpdates(enabled)
+                                },
                                 onLocalAlertsChange = { enabled ->
                                     viewModel.setLocalAlertsEnabled(enabled)
                                     cloudViewModel?.syncPreferences(uiState.settings.copy(localAlertsEnabled = enabled))
@@ -553,6 +562,8 @@ private fun AppGuardShell(
                                     onAiTroubleshoot = { target ->
                                         navController.navigate(Routes.ai(target.packageName))
                                     },
+                                    commandPrefixMode = uiState.settings.commandPrefixMode,
+                                    onCommandPrefixModeChange = viewModel::setCommandPrefixMode,
                                 )
                             } else {
                                 LaunchedEffect(Unit) {
@@ -606,6 +617,8 @@ private fun AppGuardShell(
                                     initialSymptom = initialSymptom,
                                     onBack = { navController.popBackStack() },
                                     onFeedbackMessage = viewModel::emitMessage,
+                                    commandPrefixMode = uiState.settings.commandPrefixMode,
+                                    onCommandPrefixModeChange = viewModel::setCommandPrefixMode,
                                 )
                             } else {
                                 LaunchedEffect(Unit) {

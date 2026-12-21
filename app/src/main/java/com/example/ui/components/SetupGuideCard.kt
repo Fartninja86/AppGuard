@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.WifiTethering
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -63,6 +64,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.OptimizerSupportStatus
+import com.example.data.preferences.CommandPrefixMode
 import com.example.ui.theme.LocalDiagnosticColors
 import com.example.ui.util.ExternalActionResult
 import com.example.ui.util.ExternalActions
@@ -110,27 +112,21 @@ private val WIRELESS_PREP_COMMANDS = listOf(
 private val TERMUX_RISH_COMMANDS = listOf(
     GuideCommand(
         id = "termux_storage",
-        title = "1. Grant Termux storage access",
+        title = "1. Grant storage access (first time only)",
         command = "termux-setup-storage",
-        note = "First, export rish and rish_shizuku.dex from Shizuku → Use Shizuku in terminal apps.",
+        note = "First, export rish & rish_shizuku.dex from Shizuku → Use Shizuku in terminal apps into Downloads.",
     ),
     GuideCommand(
-        id = "termux_copy_rish",
-        title = "2. Stage rish files (Android 14+ safe)",
-        command = "cp /sdcard/Download/rish \"\$HOME/rish\" && cp /sdcard/Download/rish_shizuku.dex \"\$HOME/rish_shizuku.dex\" && chmod 700 \"\$HOME/rish\" && chmod 400 \"\$HOME/rish_shizuku.dex\"",
-        note = "Moves files into Termux's private folder with read-only DEX permissions required by modern Android.",
+        id = "termux_one_paste_rish",
+        title = "2. One-Paste Global 'rish' & 's' Shortcut",
+        command = "mkdir -p \"\$PREFIX/bin\" && cp /sdcard/Download/rish \"\$HOME/rish\" && cp /sdcard/Download/rish_shizuku.dex \"\$HOME/rish_shizuku.dex\" && chmod 700 \"\$HOME/rish\" && chmod 400 \"\$HOME/rish_shizuku.dex\" && printf '#!/data/data/com.termux/files/usr/bin/sh\\nexport RISH_APPLICATION_ID=com.termux\\nexec \"\$HOME/rish\" \"\$@\"\\n' > \"\$PREFIX/bin/s\" && chmod 755 \"\$PREFIX/bin/s\" && cp \"\$PREFIX/bin/s\" \"\$PREFIX/bin/rish\" && chmod 755 \"\$PREFIX/bin/rish\" && (grep -q RISH_APPLICATION_ID \"\$HOME/.bashrc\" 2>/dev/null || echo 'export RISH_APPLICATION_ID=com.termux' >> \"\$HOME/.bashrc\") && s -c 'id'",
+        note = "Installs global 'rish' and 1-letter 's' commands on PATH with RISH_APPLICATION_ID built in—no manual export or \$HOME path needed again. Tap Allow always on the Shizuku prompt.",
     ),
     GuideCommand(
-        id = "termux_verify_rish",
-        title = "3. Set app ID & verify pairing",
-        command = "export RISH_APPLICATION_ID=com.termux && \$HOME/rish -c 'id'",
-        note = "Tap \"Allow always\" on the Shizuku prompt. Expect uid=2000(shell).",
-    ),
-    GuideCommand(
-        id = "termux_run_opt",
-        title = "4. Run an AppGuard optimization",
-        command = "\$HOME/rish -c 'pm trim-caches 2G'",
-        note = "Replace the quoted command with any optimization copied from AppGuard.",
+        id = "termux_interactive_rish",
+        title = "3. Test quick prefix (anytime after setup)",
+        command = "s -c 'pm trim-caches 2G'",
+        note = "Or simply type 'rish' alone to open an interactive Shizuku shell, then paste raw AppGuard commands.",
     ),
 )
 
@@ -138,6 +134,8 @@ private val TERMUX_RISH_COMMANDS = listOf(
 @Composable
 fun SetupGuideCard(
     optimizerSupport: OptimizerSupportStatus?,
+    commandPrefixMode: CommandPrefixMode = CommandPrefixMode.RISH,
+    onCommandPrefixModeChange: (CommandPrefixMode) -> Unit = {},
     onFeedbackMessage: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -448,10 +446,10 @@ fun SetupGuideCard(
                     // Step 5: Pair Termux with Shizuku (rish)
                     GuideSectionHeader(
                         icon = Icons.Rounded.Terminal,
-                        title = "Pair Termux with Shizuku (rish)",
+                        title = "Easy 'rish' & 's' Prefix in Termux",
                     )
                     Text(
-                        text = "Once Shizuku is running, open Shizuku → Use Shizuku in terminal apps → Export files (save to Downloads), then run these commands in Termux:",
+                        text = "Avoid typing long \$HOME/rish paths every time: run the one-paste installer below once, or pick a Copy Prefix below so AppGuard wraps copied commands automatically.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -462,6 +460,33 @@ fun SetupGuideCard(
                                 onCopy = { copyCommand(cmd.title, cmd.command) },
                             )
                         }
+                    }
+
+                    // Built-in Copy Prefix Mode Selector
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "AppGuard Copy Prefix (applied to all command copy buttons):",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            CommandPrefixMode.entries.forEach { mode ->
+                                FilterChip(
+                                    selected = commandPrefixMode == mode,
+                                    onClick = { onCommandPrefixModeChange(mode) },
+                                    label = { Text(mode.label) },
+                                    modifier = Modifier.testTag("guide_prefix_chip_${mode.name.lowercase()}"),
+                                )
+                            }
+                        }
+                        Text(
+                            text = "Copied example: ${commandPrefixMode.example}",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                            color = MaterialTheme.colorScheme.primary,
+                        )
                     }
                 }
             }

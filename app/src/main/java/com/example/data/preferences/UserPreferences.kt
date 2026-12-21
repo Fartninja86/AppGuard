@@ -14,12 +14,46 @@ import kotlinx.coroutines.flow.map
 
 private val Context.appGuardDataStore: DataStore<Preferences> by preferencesDataStore(name = "appguard_prefs")
 
+enum class CommandPrefixMode(val label: String, val example: String) {
+    RAW("Raw", "pm trim-caches 2G"),
+    RISH("rish -c", "rish -c 'pm trim-caches 2G'"),
+    SHORT_S("s -c", "s -c 'pm trim-caches 2G'"),
+    HOME_RISH("\$HOME/rish", "RISH_APPLICATION_ID=com.termux \$HOME/rish -c 'pm trim-caches 2G'");
+
+    fun formatCommand(rawCommand: String): String {
+        val cleaned = rawCommand.trim().removePrefix("$ ").trim()
+        if (cleaned.isEmpty() || this == RAW) return cleaned
+        val alreadyPrefixed = cleaned.startsWith("rish") ||
+            cleaned.startsWith("\$HOME/rish") ||
+            cleaned.startsWith("s ") ||
+            cleaned.startsWith("RISH_APPLICATION_ID=") ||
+            cleaned.startsWith("termux-setup-storage") ||
+            cleaned.startsWith("pkg ") ||
+            cleaned.startsWith("adb ") ||
+            cleaned.startsWith("cp ") ||
+            cleaned.startsWith("chmod ") ||
+            cleaned.startsWith("mkdir ") ||
+            cleaned.startsWith("export ")
+        if (alreadyPrefixed) return cleaned
+
+        val escaped = cleaned.replace("'", "'\\''")
+        return when (this) {
+            RAW -> cleaned
+            RISH -> "rish -c '$escaped'"
+            SHORT_S -> "s -c '$escaped'"
+            HOME_RISH -> "RISH_APPLICATION_ID=com.termux \$HOME/rish -c '$escaped'"
+        }
+    }
+}
+
 data class UserSettings(
     val themePreference: ThemePreference = ThemePreference.DARK,
     val stalenessThresholdDays: Int = 180,
     val includeSystemApps: Boolean = true,
     val localAlertsEnabled: Boolean = false,
     val localOnlyModeAcknowledged: Boolean = false,
+    val autoCheckLibraryUpdates: Boolean = true,
+    val commandPrefixMode: CommandPrefixMode = CommandPrefixMode.RISH,
 )
 
 class UserPreferencesRepository(private val context: Context) {
@@ -29,18 +63,25 @@ class UserPreferencesRepository(private val context: Context) {
         val INCLUDE_SYSTEM = booleanPreferencesKey("include_system_apps")
         val LOCAL_ALERTS = booleanPreferencesKey("local_alerts_enabled")
         val LOCAL_ONLY_ACK = booleanPreferencesKey("local_only_mode_acknowledged")
+        val AUTO_CHECK_LIBRARY = booleanPreferencesKey("auto_check_library_updates")
+        val COMMAND_PREFIX_MODE = stringPreferencesKey("command_prefix_mode")
     }
 
     val settingsFlow: Flow<UserSettings> = context.appGuardDataStore.data.map { prefs ->
         val theme = prefs[Keys.THEME]?.let { stored ->
             runCatching { ThemePreference.valueOf(stored) }.getOrNull()
         } ?: ThemePreference.DARK
+        val prefixMode = prefs[Keys.COMMAND_PREFIX_MODE]?.let { stored ->
+            runCatching { CommandPrefixMode.valueOf(stored) }.getOrNull()
+        } ?: CommandPrefixMode.RISH
         UserSettings(
             themePreference = theme,
             stalenessThresholdDays = prefs[Keys.STALENESS_DAYS] ?: 180,
             includeSystemApps = prefs[Keys.INCLUDE_SYSTEM] ?: true,
             localAlertsEnabled = prefs[Keys.LOCAL_ALERTS] ?: false,
             localOnlyModeAcknowledged = prefs[Keys.LOCAL_ONLY_ACK] ?: false,
+            autoCheckLibraryUpdates = prefs[Keys.AUTO_CHECK_LIBRARY] ?: true,
+            commandPrefixMode = prefixMode,
         )
     }
 
@@ -62,5 +103,13 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setLocalOnlyModeAcknowledged(acknowledged: Boolean) {
         context.appGuardDataStore.edit { it[Keys.LOCAL_ONLY_ACK] = acknowledged }
+    }
+
+    suspend fun setAutoCheckLibraryUpdates(enabled: Boolean) {
+        context.appGuardDataStore.edit { it[Keys.AUTO_CHECK_LIBRARY] = enabled }
+    }
+
+    suspend fun setCommandPrefixMode(mode: CommandPrefixMode) {
+        context.appGuardDataStore.edit { it[Keys.COMMAND_PREFIX_MODE] = mode.name }
     }
 }

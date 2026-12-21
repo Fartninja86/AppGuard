@@ -227,3 +227,27 @@ data class SystemStabilityReport(
     val issuesSummary: List<String>,
     val recommendations: List<SystemStabilityRecommendation>,
 )
+
+@Immutable
+data class LibraryUpdateCandidate(
+    val packageName: String,
+    val appName: String,
+    val installedVersionName: String,
+    val installedVersionCode: Long,
+    val sourceName: String,
+    val availableVersionLabel: String,
+    val hasConfirmedNewerBuild: Boolean,
+    val storeUrl: String,
+    val marketUri: String?,
+    val summaryNote: String,
+    val checkedAt: Long,
+)
+
+@Immutable
+data class LibraryCheckSummary(
+    val playLibraryCount: Int = 0,
+    val totalCheckedCount: Int = 0,
+    val isChecking: Boolean = false,
+    val lastCheckedAt: Long? = null,
+    val candidates: List<LibraryUpdateCandidate> = emptyList(),
+)

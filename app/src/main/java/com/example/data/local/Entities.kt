@@ -36,3 +36,30 @@ data class MutedAppEntity(
     val appName: String,
     val mutedAt: Long = System.currentTimeMillis(),
 )
+
+@Entity(tableName = "library_baselines")
+data class LibraryBaselineEntity(
+    @PrimaryKey val packageName: String,
+    val appName: String,
+    val versionCode: Long,
+    val versionName: String,
+    val installerPackageName: String?,
+    val lastUpdateTime: Long,
+    val lastObservedAt: Long = System.currentTimeMillis(),
+)
+
+@Entity(tableName = "library_update_events")
+data class LibraryUpdateEventEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val packageName: String,
+    val appName: String,
+    val eventType: String,
+    val previousVersionName: String?,
+    val previousVersionCode: Long?,
+    val newVersionName: String,
+    val newVersionCode: Long?,
+    val sourceLabel: String,
+    val storeUrl: String,
+    val detectedAt: Long = System.currentTimeMillis(),
+    val isAcknowledged: Boolean = false,
+)

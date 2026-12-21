@@ -65,6 +65,7 @@ fun SettingsScreen(
     onThemeChange: (ThemePreference) -> Unit,
     onStalenessDaysChange: (Int) -> Unit,
     onIncludeSystemAppsChange: (Boolean) -> Unit,
+    onAutoCheckLibraryUpdatesChange: (Boolean) -> Unit = {},
     onLocalAlertsChange: (Boolean) -> Unit,
     onSendSummaryNow: () -> Unit,
     onResetMutedApps: () -> Unit,
@@ -256,6 +257,31 @@ fun SettingsScreen(
                                 checked = uiState.settings.includeSystemApps,
                                 onCheckedChange = onIncludeSystemAppsChange,
                                 modifier = Modifier.testTag("include_system_switch"),
+                            )
+                        }
+
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                                Text(
+                                    text = stringResource(R.string.auto_check_library_label),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                                Text(
+                                    text = stringResource(R.string.auto_check_library_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Switch(
+                                checked = uiState.settings.autoCheckLibraryUpdates,
+                                onCheckedChange = onAutoCheckLibraryUpdatesChange,
+                                modifier = Modifier.testTag("auto_check_library_switch"),
                             )
                         }
 

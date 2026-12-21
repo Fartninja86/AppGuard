@@ -1,14 +1,20 @@
 package com.example.ui.viewmodel
 
 import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.local.LibraryUpdateEventEntity
 import com.example.data.local.ScanSnapshotEntity
 import com.example.data.local.StabilityIncidentEntity
 import com.example.data.model.AppDiagnostic
@@ -17,12 +23,14 @@ import com.example.data.model.AppSortOrder
 import com.example.data.model.DeviceBaseline
 import com.example.data.model.IssueFilter
 import com.example.data.model.IssueSeverity
+import com.example.data.model.LibraryCheckSummary
 import com.example.data.model.OptimizerSupportStatus
 import com.example.data.model.OwnExitEvent
 import com.example.data.model.RiskLevel
 import com.example.data.model.SymptomType
 import com.example.data.model.SystemStabilityReport
 import com.example.data.notifications.AlertNotifier
+import com.example.data.preferences.CommandPrefixMode
 import com.example.data.preferences.UserSettings
 import com.example.data.repository.AppGuardRepository
 import com.example.ui.theme.ThemePreference
@@ -50,6 +58,8 @@ data class AppGuardUiState(
     val ownExitHistory: List<OwnExitEvent> = emptyList(),
     val optimizerSupport: OptimizerSupportStatus? = null,
     val systemReport: SystemStabilityReport? = null,
+    val libraryEvents: List<LibraryUpdateEventEntity> = emptyList(),
+    val libraryCheckSummary: LibraryCheckSummary = LibraryCheckSummary(),
     val settings: UserSettings = UserSettings(),
     val searchQuery: String = "",
     val activeAppFilter: AppFilter = AppFilter.ALL,
@@ -138,6 +148,18 @@ class AppGuardViewModel(application: Application) : AndroidViewModel(application
 
     private val iconCache = ConcurrentHashMap<String, ImageBitmap>()
 
+    private val packageChangeReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            val action = intent?.action ?: return
+            if (action == Intent.ACTION_PACKAGE_ADDED ||
+                action == Intent.ACTION_PACKAGE_REPLACED ||
+                action == Intent.ACTION_PACKAGE_REMOVED
+            ) {
+                refreshOnPackageChange()
+            }
+        }
+    }
+
     val uiState: StateFlow<AppGuardUiState> = combine(
         combine(
             repository.rawApps,
@@ -153,14 +175,19 @@ class AppGuardViewModel(application: Application) : AndroidViewModel(application
             repository.ownExitHistory,
             repository.optimizerSupport,
             repository.systemReport,
-            combine(filterState, scanMeta) { f, m -> f to m },
-        ) { snapshots, exits, optSupport, sysReport, filterMeta ->
-            Tuple5(snapshots, exits, optSupport, sysReport, filterMeta)
+            combine(
+                repository.activeLibraryEventsFlow,
+                repository.libraryCheckSummary,
+                filterState,
+                scanMeta,
+            ) { libEvents, libSummary, f, m -> Tuple4(libEvents, libSummary, f, m) },
+        ) { snapshots, exits, optSupport, sysReport, extra ->
+            Tuple5(snapshots, exits, optSupport, sysReport, extra)
         },
     ) { left, right ->
         val (rawApps, baseline, incidents, mutedEntities, settings) = left
-        val (snapshots, exits, optSupport, sysReport, filterMeta) = right
-        val (filter, meta) = filterMeta
+        val (snapshots, exits, optSupport, sysReport, extra) = right
+        val (libEvents, libSummary, filter, meta) = extra
         val mutedSet = mutedEntities.map { it.packageName }.toSet()
         val deviceSdk = baseline?.sdkInt ?: android.os.Build.VERSION.SDK_INT
 
@@ -195,6 +222,8 @@ class AppGuardViewModel(application: Application) : AndroidViewModel(application
             ownExitHistory = exits,
             optimizerSupport = optSupport,
             systemReport = sysReport,
+            libraryEvents = libEvents,
+            libraryCheckSummary = libSummary,
             settings = settings,
             searchQuery = filter.searchQuery,
             activeAppFilter = filter.appFilter,
@@ -215,7 +244,50 @@ class AppGuardViewModel(application: Application) : AndroidViewModel(application
     )
 
     init {
+        registerPackageChangeReceiver()
         runInitialScan()
+    }
+
+    private fun registerPackageChangeReceiver() {
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REPLACED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addDataScheme("package")
+        }
+        runCatching {
+            ContextCompat.registerReceiver(
+                getApplication(),
+                packageChangeReceiver,
+                filter,
+                ContextCompat.RECEIVER_EXPORTED,
+            )
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        runCatching { getApplication<Application>().unregisterReceiver(packageChangeReceiver) }
+    }
+
+    private fun refreshOnPackageChange() {
+        if (scanMeta.value.isScanning) return
+        viewModelScope.launch {
+            val settings = repository.userSettingsFlow.first()
+            val incidents = repository.incidentsFlow.first()
+            val muted = repository.mutedAppsFlow.first().map { it.packageName }.toSet()
+            val evaluated = repository.performScan(
+                settings = settings,
+                incidents = incidents,
+                mutedPackageNames = muted,
+                recordSnapshot = false,
+                notifyIfEnabled = settings.localAlertsEnabled,
+            )
+            scanMeta.value = scanMeta.value.copy(lastScanTimestamp = System.currentTimeMillis())
+            if (settings.autoCheckLibraryUpdates && evaluated.isNotEmpty()) {
+                repository.checkLibraryUpdates(evaluated)
+            }
+        }
     }
 
     private fun runInitialScan() {
@@ -226,7 +298,7 @@ class AppGuardViewModel(application: Application) : AndroidViewModel(application
             val muted = repository.mutedAppsFlow.first().map { it.packageName }.toSet()
             val snapshots = repository.scanSnapshotsFlow.first()
 
-            repository.performScan(
+            val evaluated = repository.performScan(
                 settings = settings,
                 incidents = incidents,
                 mutedPackageNames = muted,
@@ -238,7 +310,34 @@ class AppGuardViewModel(application: Application) : AndroidViewModel(application
                 isScanning = false,
                 lastScanTimestamp = System.currentTimeMillis(),
             )
+            if (settings.autoCheckLibraryUpdates && evaluated.isNotEmpty()) {
+                repository.checkLibraryUpdates(evaluated)
+            }
         }
+    }
+
+    fun checkLibraryUpdatesNow() {
+        val currentApps = uiState.value.apps
+        if (currentApps.isEmpty() || uiState.value.libraryCheckSummary.isChecking) return
+        viewModelScope.launch {
+            val summary = repository.checkLibraryUpdates(currentApps)
+            val newer = summary.candidates.count { it.hasConfirmedNewerBuild }
+            _toastMessages.tryEmit(
+                if (newer > 0) {
+                    "Library check complete: $newer confirmed update(s) found."
+                } else {
+                    "Library check complete: ${summary.totalCheckedCount} app(s) verified."
+                },
+            )
+        }
+    }
+
+    fun dismissLibraryEvent(id: Long) {
+        viewModelScope.launch { repository.acknowledgeLibraryEvent(id) }
+    }
+
+    fun dismissAllLibraryEvents() {
+        viewModelScope.launch { repository.acknowledgeAllLibraryEvents() }
     }
 
     fun triggerManualScan() {
@@ -413,6 +512,19 @@ class AppGuardViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { repository.setLocalOnlyModeAcknowledged(acknowledged) }
     }
 
+    fun setAutoCheckLibraryUpdates(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.setAutoCheckLibraryUpdates(enabled)
+            if (enabled && uiState.value.apps.isNotEmpty()) {
+                repository.checkLibraryUpdates(uiState.value.apps)
+            }
+        }
+    }
+
+    fun setCommandPrefixMode(mode: CommandPrefixMode) {
+        viewModelScope.launch { repository.setCommandPrefixMode(mode) }
+    }
+
     fun clearScanHistory() {
         viewModelScope.launch {
             repository.clearScanHistory()
@@ -445,5 +557,6 @@ class AppGuardViewModel(application: Application) : AndroidViewModel(application
         _toastMessages.tryEmit(message)
     }
 
+    private data class Tuple4<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
     private data class Tuple5<A, B, C, D, E>(val a: A, val b: B, val c: C, val d: D, val e: E)
 }

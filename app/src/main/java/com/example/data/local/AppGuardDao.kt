@@ -40,4 +40,25 @@ interface AppGuardDao {
 
     @Query("DELETE FROM muted_apps")
     suspend fun clearMutedApps()
+
+    @Query("SELECT * FROM library_baselines")
+    suspend fun getAllLibraryBaselines(): List<LibraryBaselineEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertLibraryBaselines(items: List<LibraryBaselineEntity>)
+
+    @Query("SELECT * FROM library_update_events WHERE isAcknowledged = 0 ORDER BY detectedAt DESC LIMIT 30")
+    fun observeActiveLibraryEvents(): Flow<List<LibraryUpdateEventEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertLibraryEvents(events: List<LibraryUpdateEventEntity>)
+
+    @Query("UPDATE library_update_events SET isAcknowledged = 1 WHERE id = :id")
+    suspend fun acknowledgeLibraryEvent(id: Long)
+
+    @Query("UPDATE library_update_events SET isAcknowledged = 1")
+    suspend fun acknowledgeAllLibraryEvents()
+
+    @Query("DELETE FROM library_update_events")
+    suspend fun clearLibraryEvents()
 }

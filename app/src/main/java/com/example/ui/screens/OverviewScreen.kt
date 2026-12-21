@@ -72,6 +72,7 @@ import com.example.ui.components.AppDiagnosticRowCard
 import com.example.ui.components.HealthScoreGauge
 import com.example.ui.components.HomeLauncherHealthCard
 import com.example.ui.components.ReasonTagChip
+import com.example.ui.components.SetupGuideCard
 import com.example.ui.components.SystemRecommendationsCard
 import com.example.ui.components.statusColor
 import com.example.ui.theme.LocalDiagnosticColors
@@ -411,6 +412,14 @@ fun OverviewScreen(
                         }
                     }
                 }
+            }
+
+            // Getting Started & Shizuku/Termux Setup Guide
+            item {
+                SetupGuideCard(
+                    optimizerSupport = uiState.optimizerSupport,
+                    onFeedbackMessage = onFeedbackMessage,
+                )
             }
 
             // Home Launcher & System Health + Ranked Optimization Options
@@ -773,14 +782,18 @@ private fun DeviceBaselineCard(
                         text = if (optimizerSupport.isShizukuInstalled) "Shizuku: Detected" else "Shizuku: Not installed",
                         accent = if (optimizerSupport.isShizukuInstalled) diag.stable else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    ReasonTagChip(
-                        text = if (optimizerSupport.isTermuxInstalled) "Termux: Detected" else "Termux: Not installed",
-                        accent = if (optimizerSupport.isTermuxInstalled) diag.stable else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    ReasonTagChip(
-                        text = if (optimizerSupport.supportsWirelessDebugging) "Wireless ADB: Ready" else "PC ADB Only",
-                        accent = if (optimizerSupport.supportsWirelessDebugging) diag.info else diag.watch,
-                    )
+                    if (optimizerSupport.supportsArtCompile) {
+                        ReasonTagChip(
+                            text = "ART Optimize: Ready",
+                            accent = diag.info,
+                        )
+                    }
+                    if (optimizerSupport.isTermuxInstalled) {
+                        ReasonTagChip(
+                            text = "Termux: Detected",
+                            accent = diag.stable,
+                        )
+                    }
                 }
             }
 

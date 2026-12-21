@@ -664,7 +664,7 @@ fun AppDetailScreen(
                     }
                 }
 
-                // Non-root Performance Commands (Shizuku Terminal / ADB / Termux) & Cache Clear
+                // Non-root Shizuku Optimizations & Cache Clear
                 item {
                     TerminalCommandsCard(
                         app = app,
@@ -711,7 +711,7 @@ private fun TerminalCommandsCard(
             OptimizerCommand(
                 title = "Trim app caches safely",
                 command = "pm trim-caches 2G",
-                note = "Asks Android to clear cached files (never app data) via Shizuku or ADB.",
+                note = "Asks Android to clear cached files (never app data) through Shizuku.",
             ),
             OptimizerCommand(
                 title = "Force-stop stuck background process",
@@ -788,22 +788,13 @@ private fun TerminalCommandsCard(
                     ReasonTagChip(
                         text = "${stringResource(R.string.support_shizuku)}: ${
                             if (optimizerSupport.isShizukuInstalled) {
-                                stringResource(R.string.status_detected)
+                                optimizerSupport.shizukuVersion?.let { "v$it" }
+                                    ?: stringResource(R.string.status_detected)
                             } else {
                                 stringResource(R.string.status_not_installed)
                             }
                         }",
                         accent = if (optimizerSupport.isShizukuInstalled) diag.stable else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    ReasonTagChip(
-                        text = "${stringResource(R.string.support_termux)}: ${
-                            if (optimizerSupport.isTermuxInstalled) {
-                                stringResource(R.string.status_detected)
-                            } else {
-                                stringResource(R.string.status_not_installed)
-                            }
-                        }",
-                        accent = if (optimizerSupport.isTermuxInstalled) diag.stable else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     ReasonTagChip(
                         text = "${stringResource(R.string.support_art_compile)}: ${
@@ -815,16 +806,14 @@ private fun TerminalCommandsCard(
                         }",
                         accent = if (optimizerSupport.supportsArtCompile) diag.stable else diag.watch,
                     )
-                    ReasonTagChip(
-                        text = "${stringResource(R.string.support_wireless_adb)}: ${
-                            if (optimizerSupport.supportsWirelessDebugging) {
-                                stringResource(R.string.status_supported)
-                            } else {
-                                stringResource(R.string.status_pc_adb_only)
-                            }
-                        }",
-                        accent = if (optimizerSupport.supportsWirelessDebugging) diag.info else diag.watch,
-                    )
+                    if (optimizerSupport.isTermuxInstalled) {
+                        ReasonTagChip(
+                            text = "${stringResource(R.string.support_termux)}: ${
+                                stringResource(R.string.status_detected)
+                            }",
+                            accent = diag.stable,
+                        )
+                    }
                 }
 
                 if (optimizerSupport.isShizukuInstalled || optimizerSupport.isTermuxInstalled) {
@@ -842,6 +831,7 @@ private fun TerminalCommandsCard(
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .weight(1f)
+                                    .height(48.dp)
                                     .testTag("open_shizuku_button"),
                             ) {
                                 Text(stringResource(R.string.open_shizuku), maxLines = 1)
@@ -857,12 +847,20 @@ private fun TerminalCommandsCard(
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .weight(1f)
+                                    .height(48.dp)
                                     .testTag("open_termux_button"),
                             ) {
                                 Text(stringResource(R.string.open_termux), maxLines = 1)
                             }
                         }
                     }
+                }
+                if (!optimizerSupport.isShizukuInstalled || !optimizerSupport.isTermuxInstalled) {
+                    Text(
+                        text = stringResource(R.string.setup_guide_redirect_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
 

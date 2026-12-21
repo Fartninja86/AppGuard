@@ -164,7 +164,6 @@ data class OptimizerSupportStatus(
     val isTermuxInstalled: Boolean,
     val termuxVersion: String?,
     val supportsArtCompile: Boolean,
-    val supportsWirelessDebugging: Boolean,
     val ownCacheSizeBytes: Long,
 )
 

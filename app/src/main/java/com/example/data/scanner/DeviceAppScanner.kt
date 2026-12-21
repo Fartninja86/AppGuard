@@ -208,7 +208,6 @@ class DeviceAppScanner(private val context: Context) {
             isTermuxInstalled = termuxInfo != null,
             termuxVersion = termuxInfo?.versionName,
             supportsArtCompile = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N,
-            supportsWirelessDebugging = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R,
             ownCacheSizeBytes = getOwnCacheSizeBytes(),
         )
     }

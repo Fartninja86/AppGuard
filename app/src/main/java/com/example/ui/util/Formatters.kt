@@ -130,6 +130,16 @@ object ExternalActions {
         }.getOrDefault(ExternalActionResult.FAILED)
     }
 
+    fun openFdroidUrl(context: Context, webUrl: String): ExternalActionResult {
+        val webIntent = Intent(Intent.ACTION_VIEW, Uri.parse(webUrl)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return runCatching {
+            context.startActivity(webIntent)
+            ExternalActionResult.OPENED_BROWSER_FALLBACK
+        }.getOrDefault(ExternalActionResult.FAILED)
+    }
+
     fun openSystemAppSettings(context: Context, packageName: String): Boolean {
         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
             data = Uri.fromParts("package", packageName, null)

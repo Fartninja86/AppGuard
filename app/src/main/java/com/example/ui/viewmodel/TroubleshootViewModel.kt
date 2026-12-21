@@ -81,8 +81,8 @@ class TroubleshootViewModel : ViewModel() {
             2. Step-by-Step Workaround
                Give exact Android settings paths tailored to the user's brand/OS (e.g., Samsung One UI,
                Pixel UI, Xiaomi MIUI/HyperOS, Motorola, Fire OS, Android Go).
-            3. Optional Non-Root ADB / Shizuku Command
-               Provide 1–2 safe non-destructive commands only if genuinely helpful (never wipe user data).
+            3. Optional Shizuku Optimization (No Root)
+               Provide 1–2 safe non-destructive commands to run through Shizuku only if genuinely helpful (never suggest standalone ADB shell or PC ADB commands, and never wipe user data).
             4. Update & Stability Recommendation
                Advise whether to update via Play Store/F-Droid, hold on a stable build, clear cache,
                or use a Lite/web alternative on locked/older Android systems.
@@ -201,8 +201,8 @@ class TroubleshootViewModel : ViewModel() {
             appendLine("Legacy Locked OS Mode: ${baseline?.isLegacyOs ?: (sdkInt <= 30)}")
             appendLine("Android Go / Lite Profile: ${baseline?.isLiteProfile ?: false}")
             appendLine("Shizuku Installed: ${optimizerSupport?.isShizukuInstalled ?: false}")
+            optimizerSupport?.shizukuVersion?.let { appendLine("Shizuku Version: $it") }
             appendLine("Termux Installed: ${optimizerSupport?.isTermuxInstalled ?: false}")
-            appendLine("Wireless Debugging Ready: ${optimizerSupport?.supportsWirelessDebugging ?: (sdkInt >= 30)}")
             appendLine()
             appendLine("=== INSTALLED APP ===")
             appendLine("App Name: ${app.appName}")

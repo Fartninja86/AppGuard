@@ -492,7 +492,7 @@ fun SystemRecommendationsCard(
                                     SystemActionType.COPY_COMMAND -> {
                                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                         cm?.setPrimaryClip(ClipData.newPlainText("AppGuard Optimization", rec.actionTarget))
-                                        onFeedbackMessage("Optimization command copied for Shizuku / ADB.")
+                                        onFeedbackMessage("Optimization command copied for Shizuku.")
                                     }
                                     SystemActionType.AI_TROUBLESHOOT -> {
                                         onAiTroubleshoot(rec.actionTarget)

@@ -252,12 +252,12 @@ object SystemStabilityAnalyzer {
             )
         }
 
-        // 7. Non-root ART Optimization via Shizuku / ADB
+        // 7. Non-root ART Optimization via Shizuku
         if (optimizerSupport?.supportsArtCompile == true && defaultLauncher != null) {
             recommendations += SystemStabilityRecommendation(
                 id = "art_compile_launcher",
-                title = "Optimize launcher & runtime bytecode (No Root)",
-                detail = "Run Android's built-in ART background compiler via Shizuku Terminal or ADB to eliminate launch stutter across your launcher and apps.",
+                title = "Optimize launcher & runtime via Shizuku",
+                detail = "Run Android's built-in ART background compiler through Shizuku to eliminate launch stutter across your launcher and apps—no root or ADB shell needed.",
                 category = "Runtime",
                 priority = RiskLevel.STABLE,
                 actionType = SystemActionType.COPY_COMMAND,
